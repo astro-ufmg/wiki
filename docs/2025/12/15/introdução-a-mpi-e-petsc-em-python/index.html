@@ -879,19 +879,16 @@ Done<span class="w"> </span>working<span class="w"> </span><span class="m">0</sp
 
 <span class="n">dm</span><span class="o">.</span><span class="n">globalToLocal</span><span class="p">(</span><span class="n">global_vec</span><span class="p">,</span> <span class="n">local_vec</span><span class="p">)</span>
 
-<span class="k">if</span> <span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-    <span class="n">vec_zero</span> <span class="o">=</span> <span class="n">PETSc</span><span class="o">.</span><span class="n">Vec</span><span class="p">()</span><span class="o">.</span><span class="n">createSeq</span><span class="p">(</span><span class="n">global_vec</span><span class="o">.</span><span class="n">getSize</span><span class="p">(),</span> <span class="n">comm</span><span class="o">=</span><span class="n">PETSc</span><span class="o">.</span><span class="n">COMM_SELF</span><span class="p">)</span>
-<span class="k">else</span><span class="p">:</span>
-    <span class="n">vec_zero</span> <span class="o">=</span> <span class="n">PETSc</span><span class="o">.</span><span class="n">Vec</span><span class="p">()</span><span class="o">.</span><span class="n">createSeq</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">comm</span><span class="o">=</span><span class="n">PETSc</span><span class="o">.</span><span class="n">COMM_SELF</span><span class="p">)</span>
-
-<span class="n">scatter</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">PETSc</span><span class="o">.</span><span class="n">Scatter</span><span class="p">()</span><span class="o">.</span><span class="n">toZero</span><span class="p">(</span><span class="n">global_vec</span><span class="p">)</span>
+<span class="n">scatter</span><span class="p">,</span> <span class="n">vec_zero</span> <span class="o">=</span> <span class="n">PETSc</span><span class="o">.</span><span class="n">Scatter</span><span class="p">()</span><span class="o">.</span><span class="n">toZero</span><span class="p">(</span><span class="n">global_vec</span><span class="p">)</span>
 <span class="n">scatter</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span>
     <span class="n">global_vec</span><span class="p">,</span> <span class="n">vec_zero</span><span class="p">,</span> <span class="n">PETSc</span><span class="o">.</span><span class="n">InsertMode</span><span class="o">.</span><span class="n">INSERT</span><span class="p">,</span> <span class="n">PETSc</span><span class="o">.</span><span class="n">ScatterMode</span><span class="o">.</span><span class="n">FORWARD</span>
 <span class="p">)</span>
 
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[rank </span><span class="si">{</span><span class="n">rank</span><span class="si">}</span><span class="s2">]: &quot;</span><span class="p">,</span> <span class="n">vec_zero</span><span class="o">.</span><span class="n">getArray</span><span class="p">())</span>
 </code></pre></div>
-<p>Note que o <code>vec_zero</code> tem tipos diferentes em ranks diferentes. Isto evita critar uma copia do vetor global em cada rank. Sobre a comunicação, a função <code>PETSc.Scatter().toZero(...)</code> retorna uma tupla com dois contextos de scatter: global para local e local para local. Utilizamos o global para local.</p>
+<p>O ponto central é a função <code>PETSc.Scatter().toZero(...)</code>. Ela retorna uma tupla com:
+1. Um contexto de Scatter
+2. Um vetor que só existe efetivamente o rank zero e é a destino dos fragmentos comunicados</p>
 <div class="highlight"><pre><span></span><code>$ mpirun -n 2 python 04-gather-on-zero.py
 [rank 1]:  []
 [rank 0]:  [0. 0. 0. 0. 0. 1. 1. 1. 1. 1.]
