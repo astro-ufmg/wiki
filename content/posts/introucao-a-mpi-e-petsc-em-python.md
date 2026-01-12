@@ -202,12 +202,7 @@ global_vec.assemble()
 
 dm.globalToLocal(global_vec, local_vec)
 
-if rank == 0:
-    vec_zero = PETSc.Vec().createSeq(global_vec.getSize(), comm=PETSc.COMM_SELF)
-else:
-    vec_zero = PETSc.Vec().createSeq(0, comm=PETSc.COMM_SELF)
-
-scatter, _ = PETSc.Scatter().toZero(global_vec)
+scatter, vec_zero = PETSc.Scatter().toZero(global_vec)
 scatter.scatter(
     global_vec, vec_zero, PETSc.InsertMode.INSERT, PETSc.ScatterMode.FORWARD
 )
@@ -215,7 +210,9 @@ scatter.scatter(
 print(f"[rank {rank}]: ", vec_zero.getArray())
 ```
 
-Note que o `vec_zero` tem tipos diferentes em ranks diferentes. Isto evita critar uma copia do vetor global em cada rank. Sobre a comunicação, a função `PETSc.Scatter().toZero(...)` retorna uma tupla com dois contextos de scatter: global para local e local para local. Utilizamos o global para local.
+O ponto central é a função `PETSc.Scatter().toZero(...)`. Ela retorna uma tupla com:
+1. Um contexto de Scatter
+2. Um vetor que só existe efetivamente o rank zero e é a destino dos fragmentos comunicados
 
 ```
 $ mpirun -n 2 python 04-gather-on-zero.py
